@@ -56,9 +56,9 @@ class AESLite
 		int Nb; // number of columns (32-bit words) in the block. Nb = 4 for AESLite.
 		int Nk; // number of 32-bit words in the key. AES allows Nk = 4, 6 or 8, AESLite only uses Nk = 4.
 		int Nr; // number of rounds, depends on Nb and Nk. AES uses Nr = 10, 12 or 14, here Nr = 10.
-		unsigned char * Rcon; // round constants.
-		unsigned char *Sbox; // S-box table
-		unsigned char *Sboxi; // inverse S-box table
-		int *degerpoly;
+		unsigned char Rcon[256]; // round constants.
+		unsigned char Sbox[256]; // S-box table
+		unsigned char Sboxi[256]; // inverse S-box table
+		int degerpoly[18];
 		int *mul2;
 };

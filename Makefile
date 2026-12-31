@@ -15,7 +15,14 @@ test: test_aes
 	./test_aes
 	./tests/compare_openssl.sh ./test_aes
 
-clean:
-	rm -f AESLite test_aes
+# same tests, with leak and out-of-bounds detection
+sanitize:
+	$(CXX) $(CXXFLAGS) -g -fsanitize=address,undefined tests/test_aes.cpp aeslite.cpp -o test_aes_san
+	./test_aes_san
+	$(CXX) $(CXXFLAGS) -g -fsanitize=address,undefined main.cpp aeslite.cpp -o AESLite_san
+	./AESLite_san > /dev/null
 
-.PHONY: all test clean
+clean:
+	rm -f AESLite test_aes AESLite_san test_aes_san
+
+.PHONY: all test sanitize clean

@@ -67,9 +67,7 @@ int // 0 Ok , x error
 AESLite::ps_Coding(unsigned char *inbyte, unsigned char *outbyte,unsigned char**cle){
 
 
-	unsigned char *stat;
-
-	stat = (unsigned char *)malloc(16);
+	unsigned char stat[16];
 
 	LoadBlock(stat,inbyte);
 
@@ -96,7 +94,7 @@ AESLite::ps_Coding(unsigned char *inbyte, unsigned char *outbyte,unsigned char**
 int 
 AESLite::ps_Decoding(unsigned char *inbyte, unsigned char *outbyte,unsigned char **cle){
 	
-	unsigned char * stat = (unsigned char *)malloc(16);
+	unsigned char stat[16];
 
 	LoadBlock(stat,inbyte);
 	
@@ -125,9 +123,9 @@ void
 AESLite::key_get(unsigned char *key,unsigned char ** cle,int Nk){
 
 	
-	unsigned char* temp = (unsigned char*)malloc(4);
-	unsigned char* temp2 = (unsigned char*)malloc(4);
-	unsigned char* temp3 = (unsigned char*)malloc(4);
+	unsigned char temp[4];
+	unsigned char temp2[4];
+	unsigned char temp3[4];
 
 	int i , r ;
 	for(i = 0 ; i < Nk; i++)
@@ -180,7 +178,7 @@ AESLite::StoreBlock(unsigned char *outbyte,unsigned char *stat){
 void 
 AESLite::AddRoundKeys(unsigned char *inbyte,unsigned char **cle){
 	// wbyte : work byte
-	unsigned char *wbyte = (unsigned char *)malloc(16);
+	unsigned char wbyte[16];
 
 	for(int col = 0;col<Nb;col++)
 		for(int row = 0;row<4;row++) // each column uses its own key word
@@ -216,7 +214,7 @@ addRoundKeys(unsigned char *inbyte,unsigned char *cle,unsigned int *output){
 void 
 AESLite::MixColumns(unsigned char *inbyte){
 	// wbyte : work byte
-	unsigned char *wbyte = (unsigned char *)malloc(16);
+	unsigned char wbyte[16];
 
 	for(int col = 0;col <Nb;col++){
 		wbyte[col] = (unsigned char)( multiplication(2,inbyte[col]) ^ multiplication(3,inbyte[col+4]) ^ 
@@ -250,7 +248,7 @@ MixColumns(unsigned char * inbyte , unsigned char * output){
 void 
 AESLite::RotWord(unsigned char *inbyte){
 	unsigned char tmp = inbyte[0];
-	for(int i = 0;i<4;i++) inbyte[i] = inbyte[i+1];
+	for(int i = 0;i<3;i++) inbyte[i] = inbyte[i+1];
 	inbyte[3] = tmp;
 	/*
 __device__ void
@@ -268,7 +266,7 @@ RotWord(unsigned char * inbyte , unsigned char * output){
 void 
 AESLite::ShiftRows(unsigned char *inbyte){
 	// wbyte : work byte
-	unsigned char *wbyte = (unsigned char *)malloc(16);
+	unsigned char wbyte[16];
 
 	for(int row = 0;row<4;row++) // rows
 		for(int col = 0;col<Nb;col++)
@@ -329,7 +327,7 @@ Xorword(unsigned char * inbyte , unsigned char * outbyte){
  */ 
 void 
 AESLite::InvMixColumns(unsigned char *inbyte){
-	unsigned char * temps = (unsigned char*)malloc(16);
+	unsigned char temps[16];
 
 	for(int col= 0;col<Nb;col++){
 		temps[col] = (unsigned char)( 	multiplication(0x0e,inbyte[col]) ^ multiplication(0x0b,inbyte[col+4]) ^ 
@@ -354,7 +352,7 @@ AESLite::InvMixColumns(unsigned char *inbyte){
  */
 void 
 AESLite::InvShiftRows(unsigned char *inbyte){
-	unsigned char * temps = (unsigned char *)malloc(16);
+	unsigned char temps[16];
 	for(int r = 0;r<4;r++)
 		for(int c = 0;c<Nb;c++) temps[r*4+((c+r)%Nb)] = inbyte[r*4+c];
 
@@ -385,11 +383,6 @@ void
 AESLite::init(){
 	// S-box initialization
 	//printf("AESLite --> Begin Init \n");
-	Rcon = (unsigned char *)malloc(256);
-	Sbox = (unsigned char *)malloc(256);
-	Sboxi= (unsigned char *)malloc(256);
-	
-	degerpoly = (int *)malloc(18*sizeof(int));
 	//mul2 = (int *)malloc(9*sizeof(int));
 	
 
@@ -494,9 +487,12 @@ int
 AESLite::SboxTest(unsigned char *inbyte,unsigned char *key){
 
 	printBytes(inbyte);
-	unsigned char * temp = (unsigned char*)malloc(16);
-	
-	
+	unsigned char temp[16];
+
+	memcpy(temp,inbyte,16);
+	SubBytes(temp);
+	InvSubBytes(temp); // this must give the original block back
+
 	for(int i = 0;i<16;i++)
 		if(temp[i] != inbyte[i]) return -1;
 

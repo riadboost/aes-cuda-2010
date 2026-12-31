@@ -57,5 +57,12 @@ int main(int argc,char ** argv,char ** larg)
 	if(a->SboxTest(bloc,key) == -1) printf("Error :D\n");
 	else printf("no error :p\n");
 */
+	for(i=0;i<44;i++){ free(cle[i]); free(cle2[i]); }
+	free(cle);
+	free(cle2);
+	free(blocoutc);
+	free(blocoutd);
+	delete a;
+
 	return 0;
 }
