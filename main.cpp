@@ -20,7 +20,7 @@ int main(int argc,char ** argv,char ** larg)
 					136,87,69,64,
 					30,41,63,78};
 	
-	printf("Génération de la clé \n");
+	printf("Key generation \n");
 
 	unsigned char ** cle = (unsigned char **)malloc( 44*sizeof( unsigned char* ) );
 	
@@ -34,7 +34,7 @@ int main(int argc,char ** argv,char ** larg)
 		memcpy(cle2[i],cle[i],16);
 	}
 
-	printf("Le bloc de test (1) : \n{ ");
+	printf("Test block (1) : \n{ ");
 
 	int i = 1;
 	for(;i<17;i++) { printf("%d ,",bloc[i-1]); if (i%4 ==0) printf("\n"); }
@@ -42,20 +42,20 @@ int main(int argc,char ** argv,char ** larg)
 
 	a->Test_coding(bloc,blocoutc,cle);
 
-	printf("Le bloc de résultat (1) : \n{ ");
+	printf("Result block (1) : \n{ ");
 
 	for(i=1;i<17;i++) { printf("%d ,",blocoutc[i-1]); if (i%4 ==0) printf("\n"); }
 	printf("}\n");
 
 	a->Test_decoding(blocoutc,blocoutd,cle2);
 
-	printf("Le bloc de résultat (1).1 : \n{ ");
+	printf("Result block (1).1 : \n{ ");
 
 	for(i=1;i<17;i++) { printf("%d ,",blocoutd[i-1]); if (i%4 ==0) printf("\n"); }
 	printf("}\n");
 /*
-	if(a->SboxTest(bloc,key) == -1) printf("Erreur :D\n");
-	else printf("pas d'erreur :p\n");
+	if(a->SboxTest(bloc,key) == -1) printf("Error :D\n");
+	else printf("no error :p\n");
 */
 	return 0;
 }
