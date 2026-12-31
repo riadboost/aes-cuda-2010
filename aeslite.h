@@ -17,6 +17,8 @@ class AESLite
 		void key_get(unsigned char *key,unsigned char ** cle,int Nk);
 
 		int SboxTest(unsigned char *inbyte,unsigned char *key);
+
+		const unsigned char *Sbox_get() const { return Sbox; } // used by the CUDA version
 		
 	
 	private :

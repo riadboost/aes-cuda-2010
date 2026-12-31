@@ -2,6 +2,7 @@
 //   ./test_aes                      runs the tests
 //   ./test_aes --encrypt <hex key>  encrypts stdin to stdout, block by block (ECB)
 #include "../aeslite.h"
+#include "../aes_core.h"
 
 static int errors = 0;
 
@@ -92,6 +93,22 @@ int main(int argc,char **argv){
 			if (memcmp(plain,decrypted,16) != 0) ok = false;
 		}
 		printf("%s encrypt then decrypt on 1000 blocks\n",ok ? "OK    " : "ERROR ");
+		if (!ok) errors++;
+	}
+
+	{	// aes_core.h, the CUDA kernel computation, must give the same result as AESLite
+		srand(197);
+		bool ok = true;
+		AESLite aes;
+		for(int n = 0;n<1000;n++){
+			unsigned char key[16],plain[16],expected[16],output[16];
+			for(int i = 0;i<16;i++){ key[i] = rand()&0xff; plain[i] = rand()&0xff; }
+			ExpandedKey c(aes,key);
+			aes.Test_coding(plain,expected,c.keys);
+			aes_encrypt_block(plain,output,&c.words[0][0],aes.Sbox_get());
+			if (memcmp(output,expected,16) != 0) ok = false;
+		}
+		printf("%s CUDA kernel computation (on CPU) = AESLite on 1000 blocks\n",ok ? "OK    " : "ERROR ");
 		if (!ok) errors++;
 	}
 
