@@ -3,7 +3,7 @@
  *
  */
 AESLite::AESLite(){
-	// initialisation des paramètres d'AESLite
+	// AESLite parameters
 	Nb = 4;
 	Nk = 4;
 	Nr = 10;
@@ -20,7 +20,7 @@ AESLite::~AESLite(){
 /**
  *
  */
-int // 0 : OK, x : erreur
+int // 0 Ok , x error
 AESLite::Coding(char* filein,char* fileout,unsigned char*key){
 	
 	return 0;
@@ -29,13 +29,13 @@ AESLite::Coding(char* filein,char* fileout,unsigned char*key){
 /**
  *
  */
-int // 0 : OK, x : erreur
+int // 0 Ok , x error
 AESLite::Decoding(char* filein, char *fileout,unsigned char*key){
 	return 0;
 }
 
 /**
- * Test de codage d'un bloc : avec une clé 
+ * Encryption test on one block, with one key 
  */
 int 
 AESLite::Test_coding(unsigned char * inbyte , unsigned char * outbyte , unsigned char **key){
@@ -54,6 +54,8 @@ int
 AESLite::Test_decoding(unsigned char * inbyte , unsigned char * outbyte , unsigned char **key){
 
 	ps_Decoding(inbyte,outbyte,key);
+
+	return 0;
 }
 //----------------------------------------------------------------------//
 // private //
@@ -61,29 +63,27 @@ AESLite::Test_decoding(unsigned char * inbyte , unsigned char * outbyte , unsign
 /**
  *
  */
-int // 0 : OK, x : erreur
+int // 0 Ok , x error
 AESLite::ps_Coding(unsigned char *inbyte, unsigned char *outbyte,unsigned char**cle){
 
 
-	unsigned char *stat;
+	unsigned char stat[16];
 
-	stat = (unsigned char *)malloc(16);
-
-	memcpy(stat,inbyte,16);
+	LoadBlock(stat,inbyte);
 
 	
-	AddRoundKeys(stat,cle[0]); //0
+	AddRoundKeys(stat,&cle[0]); //0
 	
-	for(int tour = 1;tour <Nr;tour++){	// AESlite Tour
+	for(int tour = 1;tour <Nr;tour++){	// AESLite round
 		SubBytes(stat); // 1
 		ShiftRows(stat); // 2
 		MixColumns(stat); // 3				
-		AddRoundKeys(stat,cle[tour]); // 0
+		AddRoundKeys(stat,&cle[tour*Nb]); // 0
 	}	
 	SubBytes(stat); // 1	
 	ShiftRows(stat); // 2	
-	AddRoundKeys(stat,cle[Nr]); //0
-	memcpy(outbyte,stat,16);
+	AddRoundKeys(stat,&cle[Nr*Nb]); //0
+	StoreBlock(outbyte,stat);
 
 	return 0;
 }
@@ -94,25 +94,27 @@ AESLite::ps_Coding(unsigned char *inbyte, unsigned char *outbyte,unsigned char**
 int 
 AESLite::ps_Decoding(unsigned char *inbyte, unsigned char *outbyte,unsigned char **cle){
 	
-	unsigned char * stat = (unsigned char *)malloc(16);
+	unsigned char stat[16];
 
-	memcpy(stat,inbyte,16);
+	LoadBlock(stat,inbyte);
 	
-	AddRoundKeys(stat,cle[Nr]); //0
+	AddRoundKeys(stat,&cle[Nr*Nb]); //0
 	
 	for(int tour = Nr-1;tour > 0 ; tour--){
 				
 		InvShiftRows(stat); // 2
 		InvSubBytes(stat); // 1				
-		AddRoundKeys(stat,cle[tour]); // 0
+		AddRoundKeys(stat,&cle[tour*Nb]); // 0
 		InvMixColumns(stat); // 3
 	}
 
 	InvShiftRows(stat); //2
 	InvSubBytes(stat); // 1
-	AddRoundKeys(stat,cle[0]); //0
+	AddRoundKeys(stat,&cle[0]); //0
 	
-	memcpy(outbyte,stat,16);
+	StoreBlock(outbyte,stat);
+
+	return 0;
 }
 /**
  * 
@@ -121,9 +123,9 @@ void
 AESLite::key_get(unsigned char *key,unsigned char ** cle,int Nk){
 
 	
-	unsigned char* temp = (unsigned char*)malloc(4);
-	unsigned char* temp2 = (unsigned char*)malloc(4);
-	unsigned char* temp3 = (unsigned char*)malloc(4);
+	unsigned char temp[4];
+	unsigned char temp2[4];
+	unsigned char temp3[4];
 
 	int i , r ;
 	for(i = 0 ; i < Nk; i++)
@@ -153,23 +155,41 @@ AESLite::key_get(unsigned char *key,unsigned char ** cle,int Nk){
 }
 
 /**
- * transformation (pour le chiffrement et le déchiffrement) qui ajoute une clé de tour (Round key) au bloc courant (les clés de l'AES sont de 128 bits).
+ * copies a block into the state: byte i goes to row i%4, column i/4 (FIPS-197 3.4)
  */
 void 
-AESLite::AddRoundKeys(unsigned char *inbyte,unsigned char *cle){
+AESLite::LoadBlock(unsigned char *stat,unsigned char *inbyte){
+	for(int row = 0;row<4;row++)
+		for(int col = 0;col<Nb;col++) stat[row*4+col] = inbyte[row+4*col];
+}
+
+/**
+ * copies the state into a block
+ */
+void 
+AESLite::StoreBlock(unsigned char *outbyte,unsigned char *stat){
+	for(int row = 0;row<4;row++)
+		for(int col = 0;col<Nb;col++) outbyte[row+4*col] = stat[row*4+col];
+}
+
+/**
+ * adds a round key to the current block (encryption and decryption).
+ */
+void 
+AESLite::AddRoundKeys(unsigned char *inbyte,unsigned char **cle){
 	// wbyte : work byte
-	unsigned char *wbyte = (unsigned char *)malloc(16);
+	unsigned char wbyte[16];
 
 	for(int col = 0;col<Nb;col++)
-		for(int row = 0;row<16;row+=4)
-			wbyte[row+col] = (unsigned char)(inbyte[row+col]^cle[col]);
+		for(int row = 0;row<4;row++) // each column uses its own key word
+			wbyte[row*4+col] = (unsigned char)(inbyte[row*4+col]^cle[col][row]);
 	
 	memcpy(inbyte,wbyte,16);
 	/*
-		partie CUDA
+		CUDA part
 
-		on crée l'espace de travail partagé entre les blocs : workshared 
-		on appelle cette fonction kernel avec un bloc et une grille de 4x4 threads 
+		create the shared work space of the block: workshared 
+		call this kernel function with one block and a 4x4 grid of threads 
 
 __device__ void
 addRoundKeys(unsigned char *inbyte,unsigned char *cle,unsigned int *output){
@@ -179,7 +199,7 @@ addRoundKeys(unsigned char *inbyte,unsigned char *cle,unsigned int *output){
 	int row = threadIdx.y, col = threadIdx.x;
 	wordshared[row+col] = (unsigned char)(inbyte[row+col]^cle[col]);
 
-	// on écrit directement en mémoire, dans un bloc de 4 int 		
+	// write directly to memory, in a block of 4 int 		
 	output[row+col] = wordshared[row+col];
 
 }
@@ -189,12 +209,12 @@ addRoundKeys(unsigned char *inbyte,unsigned char *cle,unsigned int *output){
 }
 
 /**
- * transformation qui permute les colonnes d'un bloc lors du chiffrement.
+ * mixes the 4 bytes of each column (encryption).
  */
 void 
 AESLite::MixColumns(unsigned char *inbyte){
 	// wbyte : work byte
-	unsigned char *wbyte = (unsigned char *)malloc(16);
+	unsigned char wbyte[16];
 
 	for(int col = 0;col <Nb;col++){
 		wbyte[col] = (unsigned char)( multiplication(2,inbyte[col]) ^ multiplication(3,inbyte[col+4]) ^ 
@@ -223,13 +243,12 @@ MixColumns(unsigned char * inbyte , unsigned char * output){
 }
 
 /**
- * 	fonction utilisée par la routine d'expansion de la clé qui applique à un mot de 4 octets une
- *	permutation circulaire.
+ * used by the key expansion: rotates a 4-byte word.
  */
 void 
 AESLite::RotWord(unsigned char *inbyte){
 	unsigned char tmp = inbyte[0];
-	for(int i = 0;i<4;i++) inbyte[i] = inbyte[i+1];
+	for(int i = 0;i<3;i++) inbyte[i] = inbyte[i+1];
 	inbyte[3] = tmp;
 	/*
 __device__ void
@@ -242,14 +261,14 @@ RotWord(unsigned char * inbyte , unsigned char * output){
 }
 
 /**
- * transformation qui applique des permutations circulaires aux trois dernières lignes du bloc lors du chiffrement.
+ * rotates the last three rows of the block (encryption).
  */
 void 
 AESLite::ShiftRows(unsigned char *inbyte){
 	// wbyte : work byte
-	unsigned char *wbyte = (unsigned char *)malloc(16);
+	unsigned char wbyte[16];
 
-	for(int row = 0;row<4;row++) // les lignes
+	for(int row = 0;row<4;row++) // rows
 		for(int col = 0;col<Nb;col++)
 			wbyte[row*4+col] = inbyte[row*4 + ((col + row)%Nb)];
 	
@@ -266,7 +285,7 @@ ShiftRows(unsigned char* inbyte , unsigned char * outbyte){
 }
 
 /**
- * transformation qui opère une substitution non linéaire de chaque octet du bloc en utilisant une table (S-box) lors du chiffrement.
+ * replaces each byte of the block using the S-box (encryption).
  */
 void 
 AESLite::SubBytes(unsigned char *inbyte){		
@@ -281,8 +300,7 @@ SubBytes(unsigned char * inbyte,unsigned char * outbyte){
 }
 
 /**
- *	fonction utilisée par la routine d'expansion de la clé qui prend un mot en entrée et applique à ses 					
- *	4 octets une substitution non linéaire (S-box).
+ * used by the key expansion: applies the S-box to the 4 bytes of a word.
  */
 void 
 AESLite::SubWord(unsigned char *inbyte){
@@ -305,11 +323,11 @@ Xorword(unsigned char * inbyte , unsigned char * outbyte){
 }
 
 /**
- * Peut-être que l'erreur est là 
+ * inverse of MixColumns (decryption). 
  */ 
 void 
 AESLite::InvMixColumns(unsigned char *inbyte){
-	unsigned char * temps = (unsigned char*)malloc(16);
+	unsigned char temps[16];
 
 	for(int col= 0;col<Nb;col++){
 		temps[col] = (unsigned char)( 	multiplication(0x0e,inbyte[col]) ^ multiplication(0x0b,inbyte[col+4]) ^ 
@@ -334,7 +352,7 @@ AESLite::InvMixColumns(unsigned char *inbyte){
  */
 void 
 AESLite::InvShiftRows(unsigned char *inbyte){
-	unsigned char * temps = (unsigned char *)malloc(16);
+	unsigned char temps[16];
 	for(int r = 0;r<4;r++)
 		for(int c = 0;c<Nb;c++) temps[r*4+((c+r)%Nb)] = inbyte[r*4+c];
 
@@ -359,24 +377,17 @@ AESLite::printBytes(unsigned char *inbyte){
 }
 
 /**
- * Initialisation
+ * Initialization
  */
 void 
 AESLite::init(){
-	// initialisation de la S-box
+	// S-box initialization
 	//printf("AESLite --> Begin Init \n");
-	Rcon = (unsigned char *)malloc(256);
-	Sbox = (unsigned char *)malloc(256);
-	Sboxi= (unsigned char *)malloc(256);
-	
-	degerpoly = (int *)malloc(18*sizeof(int));
 	//mul2 = (int *)malloc(9*sizeof(int));
 	
 
 	
-	unsigned char x0 = 0x02;
 	unsigned char * tRcon = Rcon;
-	unsigned short mx = 283;
 
 	degerpoly[0] = 256;
 	degerpoly[9] = 1;
@@ -384,14 +395,15 @@ AESLite::init(){
 	for(int i = 1 ; i< 9; i++){
 		degerpoly[i] = degerpoly[i-1]*2;
 		degerpoly[i+9] = degerpoly[i+8]*2;
-		//printf("on est là, degerpoly[9] = %d \n",degerpoly[9]);
+		//printf("we are here degerpoly[9] = %d \n",degerpoly[9]);
 	}
 
-	tRcon[0] = 2;
+	tRcon[0] = 0; // not used
+	tRcon[1] = 1; // FIPS-197 5.2 : Rcon[1] = 1, then x2 each time
 
 	//printf("Rcon[0] =  %d\n",tRcon[0]);
 
-	for(int i = 1 ;i <256;i++){
+	for(int i = 2 ;i <256;i++){
 		//printf("Rcon[%d] x 2 = %d\n",i-1,tRcon[i-1]*2); 	
 		tRcon[i] = multiplication(tRcon[i-1],2);
 		//printf("Rcon[%d] = %d\n",i,tRcon[i]);
@@ -475,9 +487,12 @@ int
 AESLite::SboxTest(unsigned char *inbyte,unsigned char *key){
 
 	printBytes(inbyte);
-	unsigned char * temp = (unsigned char*)malloc(16);
-	
-	
+	unsigned char temp[16];
+
+	memcpy(temp,inbyte,16);
+	SubBytes(temp);
+	InvSubBytes(temp); // this must give the original block back
+
 	for(int i = 0;i<16;i++)
 		if(temp[i] != inbyte[i]) return -1;
 
@@ -499,7 +514,7 @@ AESLite::deger2(int x){
 /**
  *
  */
-unsigned char // fait la multiplication dans G28
+unsigned char // multiplication in GF(2^8)
 AESLite::multiplication(unsigned char x,unsigned char y){
 	if ((y == 0)or(x == 0)) return 0;
 	int h,j = y,r = 1;

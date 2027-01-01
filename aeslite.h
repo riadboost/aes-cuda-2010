@@ -17,6 +17,8 @@ class AESLite
 		void key_get(unsigned char *key,unsigned char ** cle,int Nk);
 
 		int SboxTest(unsigned char *inbyte,unsigned char *key);
+
+		const unsigned char *Sbox_get() const { return Sbox; } // used by the CUDA version
 		
 	
 	private :
@@ -27,16 +29,19 @@ class AESLite
 
 		void init();
 
-		void AddRoundKeys(unsigned char *inbyte,unsigned char *cle); // transformation (pour le chiffrement et le déchiffrement) qui ajoute une clé de tour (Round key) au bloc courant (les clés de l'AES sont de 128 bits).
+		void AddRoundKeys(unsigned char *inbyte,unsigned char **cle); // adds a round key to the current block (encryption and decryption). Expanded AES-128 keys are 11 x 128 bits.
 
-		void MixColumns(unsigned char *inbyte); // transformation qui permute les colonnes d'un bloc lors du chiffrement.
+		void LoadBlock(unsigned char *stat,unsigned char *inbyte); // copies a block into the state, column by column (FIPS-197 3.4).
+		void StoreBlock(unsigned char *outbyte,unsigned char *stat); // the reverse: copies the state into a block.
 
-		void RotWord(unsigned char *inbyte); // fonction utilisée par la routine d'expansion de la clé qui applique à un mot de 4 octets une permutation circulaire.
+		void MixColumns(unsigned char *inbyte); // mixes the 4 bytes of each column (encryption).
 
-		void ShiftRows(unsigned char *inbyte); // transformation qui applique des permutations circulaires aux trois dernières lignes du bloc lors du chiffrement.
+		void RotWord(unsigned char *inbyte); // used by the key expansion: rotates a 4-byte word.
 
-		void SubBytes(unsigned char *inbyte); // transformation qui opère une substitution non linéaire de chaque octet du bloc en utilisant une table (S-box) lors du chiffrement.
-		void SubWord(unsigned char *inbyte); // fonction utilisée par la routine d'expansion de la clé qui prend un mot en entrée et applique à ses 4 octets une substitution non linéaire (S-box).
+		void ShiftRows(unsigned char *inbyte); // rotates the last three rows of the block (encryption).
+
+		void SubBytes(unsigned char *inbyte); // replaces each byte of the block using the S-box (encryption).
+		void SubWord(unsigned char *inbyte); // used by the key expansion: applies the S-box to the 4 bytes of a word.
 
 		void Xorword(unsigned char *inbyte,unsigned char* Rco);
 
@@ -49,13 +54,13 @@ class AESLite
 		unsigned char deger2(int x);
 		unsigned char multiplication(unsigned char x,unsigned char y);
 
-		char* K; // la clé de chiffrement.
-		int Nb;  // nombre de colonnes (mots de 32 bits) du bloc. Pour notre AESLite, Nb = 4.
-		int Nk;  // nombre de mots de 32 bits dans la clé de chiffrement. Pour l'AES, Nk = 4, 6 ou 8 ; dans notre cas, on se limite à Nk = 4.
-		int Nr;  // nombre de tours, fonction de Nb et Nk. Pour l'AES, Nr = 10, 12 ou 14 ; dans notre cas, Nr = 10.
-		unsigned char * Rcon; // table de constantes.	
-		unsigned char *Sbox; // table S-box
-		unsigned char *Sboxi; // table S-box inverse
-		int *degerpoly;
+		char* K; // the encryption key.
+		int Nb; // number of columns (32-bit words) in the block. Nb = 4 for AESLite.
+		int Nk; // number of 32-bit words in the key. AES allows Nk = 4, 6 or 8, AESLite only uses Nk = 4.
+		int Nr; // number of rounds, depends on Nb and Nk. AES uses Nr = 10, 12 or 14, here Nr = 10.
+		unsigned char Rcon[256]; // round constants.
+		unsigned char Sbox[256]; // S-box table
+		unsigned char Sboxi[256]; // inverse S-box table
+		int degerpoly[18];
 		int *mul2;
 };
