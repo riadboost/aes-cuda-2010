@@ -12,7 +12,7 @@ There was just one small detail: it was not quite AES. The code understood itsel
 |---|---|---|
 | C++: encrypt, then decrypt | works | works |
 | C++: same result as standard AES (FIPS-197) | no | yes |
-| CUDA | draft, did not compile | compiles, not run on a GPU yet |
+| CUDA | draft, did not compile | works, tested on a Tesla T4 |
 
 The first two commits contain the 2010 code, dated from the file timestamps.
 
